@@ -1,0 +1,117 @@
+<html>
+    <head>
+        <title>救済ジェネレータ</title>
+        <style>
+            body {
+                background-color: rgb(17, 15, 18);
+                color: white;
+                text-align: center;
+            }
+            div {
+                align-content: center;
+                min-width: 50%;
+                max-width: fit-content;
+                margin: 0 auto;
+            }
+            p {
+                color: rgb(219, 208, 197);
+                font-size: small;
+            }
+            input[type="button"], ::file-selector-button {
+                background-color: rgb(219, 208, 197);
+                border-radius: 0.5em;
+                border: none;
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 2px;
+                padding-bottom: 2px;
+            }
+            canvas {
+                max-height: 400px;
+                max-width: 400px;
+            }
+        </style>
+    </head>
+    <body>
+        <div>
+            <h1>救済ジェネレータ</h1>
+            <input type="file" id="user" accept="image/*">
+            <input type="button" id="dl" value="ダウンロード">
+        </div>
+        <div>
+            <h2>Preview</h2>
+            <canvas id="reliefed"></canvas>
+        </div>
+        <div>
+            <p>※画像は常識の範囲内で使用してください</p>
+            <p>2026 Made by h45te</p>
+        </div>
+        <script>
+            const input = document.getElementById('user');
+            const canvas = document.getElementById('reliefed') ;
+            const ctx = canvas.getContext("2d");
+            const download = document.getElementById('dl');
+
+            const DOMINANT_COLOR = [33, 30, 27]
+            const AVERAGE = DOMINANT_COLOR.reduce((p, c) => p + c) / 3;
+            const R_RATIO = DOMINANT_COLOR[0] / AVERAGE;
+            const G_RATIO = DOMINANT_COLOR[1] / AVERAGE;
+            const B_RATIO = DOMINANT_COLOR[2] / AVERAGE;
+            const RECT_COLOR = 0xaf2717;
+            const RECT_WIDTH = 0.167;
+            const RECT_HEIGHT = 0.917;
+
+            const filter = (color, filter) => Math.round((color * filter) ** 2 / 256)
+
+            function convertColors() {
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = imageData.data;
+
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const gray = (r + g + b) / 3;
+                    data[i]     = filter(gray, R_RATIO);
+                    data[i + 1] = filter(gray, G_RATIO);
+                    data[i + 2] = filter(gray, B_RATIO);
+                    // data[i + 3] is alpha
+                }
+
+                ctx.putImageData(imageData, 0, 0);
+            }
+
+            input.addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                const img = new Image();
+
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                    convertColors();
+
+                    const x_center = canvas.width / 2;
+                    const y_center = canvas.height / 2;
+                    const width = Math.round(canvas.width * RECT_WIDTH);
+                    const height = Math.round(canvas.height * RECT_HEIGHT);
+                    const x = Math.round(x_center - width / 2);
+                    const y = Math.round(y_center - height / 2);
+                    ctx.fillStyle = '#' + RECT_COLOR.toString(16);
+                    ctx.fillRect(x, y, width, height);
+                };
+
+                img.src = URL.createObjectURL(file);
+            });
+
+            download.addEventListener('click', () => {
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = 'download.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+        </script>
+    </body>
+</html>
